@@ -1,0 +1,24 @@
+{
+  "name": "bobstroombooker",
+  "version": "1.0.0",
+  "description": "",
+  "homepage": "https://github.com/RuiDong1/BobstRoomBooker#readme",
+  "bugs": {
+    "url": "https://github.com/RuiDong1/BobstRoomBooker/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/RuiDong1/BobstRoomBooker.git"
+  },
+  "license": "ISC",
+  "author": "",
+  "type": "module",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "dependencies": {
+    "express": "^5.3.0",
+    "playwright": "^1.65.0"
+  }
+}
