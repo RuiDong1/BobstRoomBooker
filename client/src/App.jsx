@@ -14,6 +14,12 @@ export default function App() {
     await fetch('/api/open-browser', { method: 'POST' })
   }
 
+  async function openCalendar() {
+    await fetch('/api/open-browser?destination=calendar', {
+      method: 'POST',
+    })
+  }
+
   return (
     <main>
       <h1>Bobst Room Booker</h1>
@@ -23,8 +29,17 @@ export default function App() {
 
       <section>
         <h2>NYU sign-in</h2>
-        <p>Not signed in.</p>
-        <button onClick={openBookingPage}>Sign in to NYU</button>
+        <p>
+          Sign in through NYUHome, then open the reservation calendar.
+        </p>
+
+        <button onClick={openBookingPage}>
+          Sign in to NYU
+        </button>
+
+        <button onClick={openCalendar}>
+          Open reservation calendar
+        </button>
       </section>
 
       <section>
