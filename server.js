@@ -1,6 +1,6 @@
 import express from "express"
 import {chromium} from "playwright"
-import {readAvailability} from "./availability.js"
+import {readAvailability, findPreferredRoom} from "./availability.js"
 
 const app = express()
 let browser = null;
@@ -17,7 +17,6 @@ app.post("/api/open-browser", async (req, res) => {
         context = await browser.newContext()
         page = null;
     }
-
     if(!page || page.isClosed()){
         page = await context.newPage()
     }
@@ -25,8 +24,21 @@ app.post("/api/open-browser", async (req, res) => {
     if (req.query.destination === 'calendar') {
       const availability = await readAvailability(page)
 
-      console.log('Bookable dates:', availability.dates)
-      console.log('First room:', availability.rooms[0])
+      const date = await page.locator('#date').inputValue()
+      const preferredNames = [
+        'Floor 8 Individual Study Room 838',
+        'Floor 8 Individual Study Room 839',
+      ]
+      const match = findPreferredRoom(
+        availability.rooms,
+        preferredNames,
+        `${date} 22:00:00`,
+        `${date} 22:45:00`
+      )
+      console.log('Suggested room:', match?.name ?? 'No match')
+
+      // console.log('Bookable dates:', availability.dates)
+      // console.log('First room:', availability.rooms[0])
     } else {
       await page.goto('https://home.nyu.edu/')
     }
