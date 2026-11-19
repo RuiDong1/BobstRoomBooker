@@ -12,40 +12,77 @@ app.get("/api/health", (req, res) => {
 })
 
 app.post("/api/open-browser", async (req, res) => {
-    if (!browser || !browser.isConnected()) {
-        browser = await chromium.launch({ headless: false })
-        context = await browser.newContext()
-        page = null;
+  //open a browser and page if not opened
+  if (!browser || !browser.isConnected()) {
+      browser = await chromium.launch({ headless: false })
+      context = await browser.newContext()
+      page = null;
+  }
+  if(!page || page.isClosed()){
+      page = await context.newPage()
+  }
+
+  //route: open-browser?destination=calendar 
+  if (req.query.destination === 'calendar') {
+    //get all the available booking dates
+    const { dates, rooms } = await readAvailability(page)
+
+    //configs
+    const weeklySchedule = {
+      1: { start: '18:00:00', end: '19:00:00' }, // Monday
+      4: { start: '22:00:00', end: '22:45:00' }, // Thursday
     }
-    if(!page || page.isClosed()){
-        page = await context.newPage()
+    const preferredNames = [
+      'Floor 8 Individual Study Room 839',
+      'Floor 8 Individual Study Room 838',
+    ]
+
+    //create a list of dates and intervals we need to book given our weekly config
+    const datesToCheck = []
+
+    for (const date of dates) {
+      const weekday = new Date(`${date}T00:00:00Z`).getUTCDay()
+      const interval = weeklySchedule[weekday]
+
+      if (interval) {
+        datesToCheck.push({
+          date,
+          start: interval.start,
+          end: interval.end,
+        })
+      }
     }
 
-    if (req.query.destination === 'calendar') {
-      const availability = await readAvailability(page, '2026-11-19')
-      const date = '2026-11-19'
-
-      const preferredNames = [
-        'Floor 8 Individual Study Room 839',
-        'Floor 8 Individual Study Room 838',
-      ]
+    //for each date and intervals we need to book, find the best room.
+    const results = []
+    for (const { date, start, end } of datesToCheck) {
+      const { dates, rooms } = await readAvailability(page, date)
       const match = findPreferredRoom(
-        availability.rooms,
+        rooms,
         preferredNames,
-        `${date} 22:00:00`,
-        `${date} 22:45:00`
+        `${date} ${start}`,
+        `${date} ${end}`
       )
-      console.log('Suggested room:', match?.name ?? 'No match')
 
-      // console.log('Bookable dates:', availability.dates)
-      // console.log('First room:', availability.rooms[0])
-    } else {
-      await page.goto('https://home.nyu.edu/')
+      results.push({
+        date,
+        start,
+        end,
+        room: match?.name ?? 'No match',
+      })
     }
 
-    await page.bringToFront();
+    console.table(results)
+    // console.table(datesToCheck)
+    // console.log('Bookable dates:', availability.dates)
+    // console.log('First room:', rooms[0])
+  } else {
+    await page.goto('https://home.nyu.edu/')
+  }
 
-    res.json({ message: 'NYU page opened' })
+  await page.bringToFront();
+
+  res.json({ message: 'NYU page opened' })
 })
 
 app.listen(3000, 'localhost', () => {
