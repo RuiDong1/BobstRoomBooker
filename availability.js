@@ -1,4 +1,4 @@
-async function readAvailability(page) {
+async function readAvailability(page, requestedDate) {
   await page.goto(
     "https://nyu.libcal.com/r/accessible?lid=5703&gid=13943"
   )
@@ -12,6 +12,25 @@ async function readAvailability(page) {
   const dates = await page.locator("#date option").evaluateAll(
     options => options.map(option => option.value)
   )
+
+  //uses today's default date if requestedDate is not provided
+  if (requestedDate != null) {
+    const dateDropdown = page.locator("#date")
+    if (!dates.includes(requestedDate)) {
+      throw new Error(`NYU doesn"t offer ${requestedDate} for booking`)
+    }
+    if (requestedDate !== await dateDropdown.inputValue()) {
+      await dateDropdown.selectOption(requestedDate)
+      await page.getByRole("button", {
+        name: "Show Availability",
+        exact: true,
+      }).click()
+
+      await page.waitForURL(url =>
+        url.searchParams.get("date") === requestedDate
+      )
+    }
+  }
 
   const rooms = await page.locator("fieldset").evaluateAll(
     fieldsets => fieldsets.map(fieldset => ({

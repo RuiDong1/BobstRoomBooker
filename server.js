@@ -22,12 +22,12 @@ app.post("/api/open-browser", async (req, res) => {
     }
 
     if (req.query.destination === 'calendar') {
-      const availability = await readAvailability(page)
+      const availability = await readAvailability(page, '2026-11-19')
+      const date = '2026-11-19'
 
-      const date = await page.locator('#date').inputValue()
       const preferredNames = [
-        'Floor 8 Individual Study Room 838',
         'Floor 8 Individual Study Room 839',
+        'Floor 8 Individual Study Room 838',
       ]
       const match = findPreferredRoom(
         availability.rooms,
