@@ -3,6 +3,7 @@ import './App.css'
 
 export default function App() {
   const [serverMessage, setServerMessage] = useState("")
+  const [results, setResults] = useState(null)
 
   async function checkServer() {
     const response = await fetch('/api/health')
@@ -15,9 +16,9 @@ export default function App() {
   }
 
   async function openCalendar() {
-    await fetch('/api/open-browser?destination=calendar', {
-      method: 'POST',
-    })
+    const response = await fetch('/api/open-browser?destination=calendar', { method: 'POST'})
+    const roomResults = await response.json();
+    setResults(roomResults);
   }
 
   return (
@@ -36,7 +37,6 @@ export default function App() {
         <button onClick={openBookingPage}>
           Sign in to NYU
         </button>
-
         <button onClick={openCalendar}>
           Open reservation calendar
         </button>
@@ -46,6 +46,21 @@ export default function App() {
         <h2>Booking preferences</h2>
         <p>Choose your preferred rooms and weekly booking times.</p>
       </section>
+
+      {results !== null && (
+        <section>
+          <h2>Booking preview</h2>
+          {results.length === 0 ? (
+            <p>No bookable dates match your schedule.</p>
+          ) : (
+            <ul>
+              {results.map(({ date, start, end, room }) => (
+                <li key={date}> {date}, {start}–{end} — {room} </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
     </main>
   )
 }

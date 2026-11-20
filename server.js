@@ -1,6 +1,6 @@
 import express from "express"
 import {chromium} from "playwright"
-import {readAvailability, findPreferredRoom} from "./availability.js"
+import {getAvailableDates, getRoomsForDate, findPreferredRoom} from "./availability.js"
 
 const app = express()
 let browser = null;
@@ -10,6 +10,7 @@ let page = null;
 app.get("/api/health", (req, res) => {
   res.json({ message: 'Server is running' })
 })
+
 
 app.post("/api/open-browser", async (req, res) => {
   //open a browser and page if not opened
@@ -25,7 +26,7 @@ app.post("/api/open-browser", async (req, res) => {
   //route: open-browser?destination=calendar 
   if (req.query.destination === 'calendar') {
     //get all the available booking dates
-    const { dates, rooms } = await readAvailability(page)
+    const dates = await getAvailableDates(page)
 
     //configs
     const weeklySchedule = {
@@ -56,7 +57,7 @@ app.post("/api/open-browser", async (req, res) => {
     //for each date and intervals we need to book, find the best room.
     const results = []
     for (const { date, start, end } of datesToCheck) {
-      const { dates, rooms } = await readAvailability(page, date)
+      const rooms = await getRoomsForDate(page, date)
       const match = findPreferredRoom(
         rooms,
         preferredNames,
@@ -72,18 +73,20 @@ app.post("/api/open-browser", async (req, res) => {
       })
     }
 
+    res.json(results);
     console.table(results)
     // console.table(datesToCheck)
     // console.log('Bookable dates:', availability.dates)
     // console.log('First room:', rooms[0])
   } else {
     await page.goto('https://home.nyu.edu/')
+    res.json({ message: 'NYU page opened' })
   }
 
   await page.bringToFront();
 
-  res.json({ message: 'NYU page opened' })
 })
+
 
 app.listen(3000, 'localhost', () => {
   console.log('Server running at http://localhost:3000')

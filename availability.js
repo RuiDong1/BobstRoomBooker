@@ -1,35 +1,35 @@
-async function readAvailability(page, requestedDate) {
+/**
+ * 
+ * @returns all released/available booking dates
+ */
+async function getAvailableDates(page) {
   await page.goto(
-    "https://nyu.libcal.com/r/accessible?lid=5703&gid=13943"
+    'https://nyu.libcal.com/r/accessible?lid=5703&gid=13943'
   )
-
-  await page.getByRole("button", {
-    name: "Show Availability"
+  await page.getByRole('button', {
+    name: 'Show Availability',
   }).click()
+  await page.locator('#date').waitFor()
 
-  await page.locator("#date").waitFor()
-
-  const dates = await page.locator("#date option").evaluateAll(
+  const dates = page.locator('#date option').evaluateAll(
     options => options.map(option => option.value)
   )
+  return dates
+}
 
-  //uses today's default date if requestedDate is not provided
-  if (requestedDate != null) {
-    const dateDropdown = page.locator("#date")
-    if (!dates.includes(requestedDate)) {
-      throw new Error(`NYU doesn"t offer ${requestedDate} for booking`)
-    }
-    if (requestedDate !== await dateDropdown.inputValue()) {
-      await dateDropdown.selectOption(requestedDate)
-      await page.getByRole("button", {
-        name: "Show Availability",
-        exact: true,
-      }).click()
+/**
+ * 
+ * @returns all room data for a given date
+ */
+async function getRoomsForDate(page, date) {
+  const dropdown = page.locator('#date')
 
-      await page.waitForURL(url =>
-        url.searchParams.get("date") === requestedDate
-      )
-    }
+  if (date !== await dropdown.inputValue()) {
+    await dropdown.selectOption(date)
+    await page.getByRole('button', {
+      name: 'Show Availability',
+    }).click()
+    await page.waitForURL(url => url.searchParams.get('date') === date)
   }
 
   const rooms = await page.locator("fieldset").evaluateAll(
@@ -46,9 +46,27 @@ async function readAvailability(page, requestedDate) {
     }))
   )
 
-  return { dates, rooms }
+  return rooms
 }
 
+/**
+ * Find the most preferred open room given list of preferred rooms and target interval 
+ */
+function findPreferredRoom(rooms, preferredNames, start, end) {
+  for (const name of preferredNames) {
+    const room = rooms.find(room => room.name === name)
+
+    if (room && hasFullInterval(room.slots, start, end)) {
+      return room
+    }
+  }
+
+  return null
+}
+/** 
+ * Helper for findPreferredRoom()
+ * Check if given interval is available in a room
+*/
 function hasFullInterval(slots, start, end) {
   const sortedSlots = [...slots].sort((a, b) =>
     a.start.localeCompare(b.start)
@@ -68,16 +86,4 @@ function hasFullInterval(slots, start, end) {
   return false
 }
 
-function findPreferredRoom(rooms, preferredNames, start, end) {
-  for (const name of preferredNames) {
-    const room = rooms.find(room => room.name === name)
-
-    if (room && hasFullInterval(room.slots, start, end)) {
-      return room
-    }
-  }
-
-  return null
-}
-
-export {readAvailability, hasFullInterval, findPreferredRoom}
+export {getAvailableDates, getRoomsForDate, findPreferredRoom}
