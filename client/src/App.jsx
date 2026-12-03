@@ -4,6 +4,8 @@ import './App.css'
 export default function App() {
   const [serverMessage, setServerMessage] = useState("")
   const [results, setResults] = useState(null)
+  const [isChecking, setIsChecking] = useState(false)
+  const [error, setError] = useState("")
 
   async function checkServer() {
     const response = await fetch('/api/health')
@@ -16,10 +18,24 @@ export default function App() {
   }
 
   async function openCalendar() {
-    const response = await fetch('/api/open-browser?destination=calendar', { method: 'POST'})
-    const roomResults = await response.json();
-    setResults(roomResults);
-  }
+    setResults(null)
+    setIsChecking(true)
+    setError("")
+
+    try{
+      const response = await fetch('/api/open-browser?destination=calendar', { method: 'POST'})
+
+      if (!response.ok){
+        throw new Error("opening Bobst booking calendar request failed")
+      }
+      const roomResults = await response.json();
+      setResults(roomResults);
+    } catch {
+      setError("Could not check Bobst calendar for room availability. Try again?")
+    } finally {
+      setIsChecking(false)
+    }
+  } 
 
   return (
     <main>
@@ -34,11 +50,11 @@ export default function App() {
           Sign in through NYUHome, then open the reservation calendar.
         </p>
 
-        <button onClick={openBookingPage}>
+        <button onClick={openBookingPage} disabled={isChecking}>
           Sign in to NYU
         </button>
-        <button onClick={openCalendar}>
-          Open reservation calendar
+        <button onClick={openCalendar} disabled={isChecking}>
+          {isChecking ? "checking available dates and rooms" : "Preview avilable dates and rooms"}
         </button>
       </section>
 
